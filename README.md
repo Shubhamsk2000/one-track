@@ -23,6 +23,17 @@ Already know something? Go straight to "Your turn". If your code passes, move on
 - **Your code runs with your own user's rights**, as if you ran it in a terminal. It is stopped after 10 seconds
   (Go: 90 seconds, including compiling). The server only accepts requests from its own page on this computer.
 
+## Online version
+
+`python3 build.py` writes a version without a server to `dist/`. Vercel runs it on every push, as set in `vercel.json`.
+
+- Python runs in the visitor's browser with [Pyodide](https://pyodide.org), downloaded from the jsDelivr CDN on first use.
+- Go code can be read and copied there, but runs only in the local version.
+- Progress stays in the visitor's browser. **Study plan** has buttons to download it and load it elsewhere.
+- Never put `server.py` on the internet. It runs any code it is sent.
+
+To try it here: `python3 build.py && python3 -m http.server 8431 --bind 127.0.0.1 --directory dist`
+
 ## Change or add content
 
 | What | Where |
@@ -32,6 +43,7 @@ Already know something? Go straight to "Your turn". If your code passes, move on
 | Projects, one file each | `content/projects/` |
 | Library page | `content/resources.md` |
 | Pages, shared code, styles | `web/app.js`, `web/core.js`, `web/style.css` |
+| Online version | `build.py`, `web/online.js`, `web/pyworker.js` |
 
 Then run `python3 check_course.py`. It checks that every solution passes, every starter fails, every example runs,
 and that no lesson or project is missing a part.

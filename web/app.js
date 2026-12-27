@@ -203,7 +203,7 @@ function lesson(it) {
   const quiz = state.quiz[it.id] || {};
   const update = () => {
     const d = isDone(it), left = [];
-    if (!quiz.passed) left.push("the exercise");
+    if (!quiz.passed && canRun(it.lang)) left.push("the exercise");
     if (it.quiz.some((_, i) => !quiz[i])) left.push("the quiz");
     $("#done").textContent = d ? "Done. Undo" : left.length ? "Mark as done anyway" : "Mark as done"; $("#done").className = d ? "" : "go";
     $("#need").textContent = d || !left.length ? "" : `Still open: ${left.join(" and ")}.`;
@@ -250,11 +250,21 @@ function plan() {
       ${r ? `<p class="small dim" style="margin:8px">Start your reading with ${esc(r.i.study.sources[0].from)}: ${esc(r.i.study.sources[0].part)}</p>` : ""}</div></section>`; }).join("")}
     ${weeks.length > 8 ? `<button id="more">${allWeeks ? "Show the first 8 weeks" : `Show all ${weeks.length} weeks`}</button>` : ""}
     <h2>How to use an hour</h2><div class="two md"><div><h3>10 minutes: review</h3><p>Answer the questions that are due, from memory. Recalling something is what fixes it, not reading it again.</p><h3>35 minutes: one thing</h3><p>One lesson or one milestone step. Type the code, change it, and predict what happens before you press Run.</p></div>
-      <div><h3>10 minutes: explain</h3><p>Write the idea into your notes, as if for a friend. Where you get stuck is what you haven't understood yet.</p><h3>5 minutes: next step</h3><p>Write down the very next thing to do. It makes starting tomorrow much easier.</p></div></div>`;
+      <div><h3>10 minutes: explain</h3><p>Write the idea into your notes, as if for a friend. Where you get stuck is what you haven't understood yet.</p><h3>5 minutes: next step</h3><p>Write down the very next thing to do. It makes starting tomorrow much easier.</p></div></div>
+    ${isOnline ? `<h2>Your progress</h2><p>It is saved in this browser only. Clearing the browser's data deletes it, so download a copy now and then. You can load it on another device, or save it as <code>data/progress.json</code> in the version for your computer.</p>
+    <div class="row"><button id="export">Download my progress</button><label class="btn" for="import">Load a progress file</label><input id="import" type="file" accept=".json,application/json"><span id="moved" class="dim small" role="status"></span></div><p class="dim small">Loading adds to what is here. Where both have the same lesson, the file wins.</p>` : ""}`;
   const set = (k, v) => { save("settings", k, v); plan(); };
   main.querySelectorAll("[data-path]").forEach(b => b.onclick = () => { set("path", b.dataset.path); $(`[data-path=${b.dataset.path}]`).focus(); });
   $("#hours").onchange = e => { set("hours", Math.min(60, Math.max(1, Math.round(+e.target.value) || 7))); $("#hours").focus(); };
   $("#reading").onchange = e => { set("reading", e.target.checked); $("#reading").focus(); };
+  if (isOnline) {
+    $("#export").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([online.exportText()], { type: "application/json" })); a.download = "progress.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $("#import").onchange = async e => {
+      let said = "Loaded.";
+      try { const next = online.importText(await e.target.files[0].text()); state = next; plan(); badge(); } catch { said = "That file could not be loaded. Choose a progress.json from One Track."; e.target.value = ""; }
+      $("#moved").textContent = said;
+    };
+  }
   if ($("#more")) $("#more").onclick = () => { allWeeks = !allWeeks; plan(); };
 }
 
@@ -325,10 +335,8 @@ function route() {
 addEventListener("pagehide", flush);
 (async () => {
   try {
-    const r = await fetch("/api/course", { headers: { "X-Token": token } });
-    if (!r.ok) throw new Error(r.status);
-    ({ course, state } = await r.json());
+    ({ course, state } = await load());
     items = course.phases.flatMap(p => p.items);
     addEventListener("hashchange", route); route();
-  } catch (e) { main.innerHTML = "<h1>The course did not load</h1><p>Check that the server is running, then reload this page.</p>"; console.error(e); }
+  } catch (e) { main.innerHTML = `<h1>The course did not load</h1><p>${isOnline ? "Check your connection" : "Check that the server is running"}, then reload this page.</p>`; console.error(e); }
 })();

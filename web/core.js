@@ -6,6 +6,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 let course, state, items;
 
 // ---------- server ----------
+// The local version has a server and gets a token from it. The online version has neither, and online.js does the work.
+const isOnline = !token, HOME = "https://github.com/Shubhamsk2000/one-track";
+const canRun = lang => !isOnline || lang === "python";
+async function load() {
+  if (isOnline) return online.load();
+  const r = await fetch("/api/course", { headers: { "X-Token": token } });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
 async function post(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "X-Token": token, "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: path === "/api/state" && JSON.stringify(body).length < 60000 });
   const data = await r.json();
@@ -15,7 +24,7 @@ async function post(path, body) {
 let queue = Promise.resolve();
 function save(bucket, key, value) {            // one after another, so an older draft never lands last
   if (value === null) delete state[bucket][key]; else state[bucket][key] = value;
-  queue = queue.then(() => post("/api/state", { bucket, key, value }))
+  queue = queue.then(() => isOnline ? online.save({ bucket, key, value }) : post("/api/state", { bucket, key, value }))
     .then(() => { $("#saveerr").hidden = true; }, () => { $("#saveerr").hidden = false; });
 }
 const today = (plus = 0) => { const d = new Date(); d.setDate(d.getDate() + plus); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -82,7 +91,7 @@ function editor(host, { lang, code, label, onInput, actions = "" }) {
   host.innerHTML = `<div class="ed"><div><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${esc(label)}"></textarea></div></div>
     <div class="bar"><button class="run">Run</button>${actions}<span class="status" role="status"></span></div><div class="result"></div>`;
   const ta = $("textarea", host), pre = $("pre", host), res = $(".result", host), status = $(".status", host);
-  const ed = { host, lang, get code() { return ta.value; }, set code(v) { ta.value = v; draw(); onInput?.(v); }, setLang(l) { ed.lang = l; draw(); } };
+  const ed = { host, lang, get code() { return ta.value; }, set code(v) { ta.value = v; draw(); onInput?.(v); }, setLang(l) { ed.lang = l; draw(); allow(); } };
   function draw() { pre.innerHTML = paint(ta.value, ed.lang) + "\n "; }
   function insert(t, a = ta.selectionStart, b = ta.selectionEnd) {
     ta.setSelectionRange(a, b);
@@ -111,20 +120,27 @@ function editor(host, { lang, code, label, onInput, actions = "" }) {
     if (e.key !== "Shift" && e.key !== "Tab") leave = false;
   });
   async function run(check) {
+    if (!canRun(ed.lang)) return null;
     const btns = host.querySelectorAll("button"); btns.forEach(b => b.disabled = true);
     status.textContent = ed.lang === "go" ? "Compiling and running…" : "Running…"; res.innerHTML = "";
     let r = null;
     try {
-      r = await post("/api/run", { lang: ed.lang, code: ta.value, check });
+      const job = { lang: ed.lang, code: ta.value, check };
+      r = isOnline ? await online.run(job, t => { status.textContent = t; }) : await post("/api/run", job);
       const checks = r.checks?.length ? `<ul class="checks">${r.checks.map(c => `<li class="${c.ok ? "ok" : "no"}"><b>${c.ok ? "✓" : "✗"}</b>${esc(c.label)}${c.detail ? ": " + esc(c.detail) : ""}</li>`).join("")}</ul>` : "";
       const text = [r.output, r.note].filter(Boolean).join("\n");
       res.innerHTML = checks + (text || !checks ? `<div class="out">${esc(text || "(no output)")}</div>` : "");
       status.textContent = check ? (r.passed ? "All checks pass" : r.checks.length ? "Not yet. Read the first ✗" : "The code stopped before the checks") : r.exit ? "Finished with an error" : "Done";
-    } catch (e) { status.textContent = "Could not run it. Is the server still running? " + e.message; }
+    } catch (e) { status.textContent = (isOnline ? "" : "Could not run it. Is the server still running? ") + e.message; }
     btns.forEach(b => b.disabled = false);
     return r;
   }
   $(".run", host).onclick = () => run();
+  const note = document.createElement("p"); note.className = "golocal small"; $(".bar", host).after(note);
+  note.innerHTML = `Go code can't run on this website. Copy it into the <a href="https://go.dev/play/" target="_blank" rel="noreferrer">Go Playground</a>, or run and check it here with the <a href="${HOME}" target="_blank" rel="noreferrer">version for your computer</a>. <button class="gocopy">Copy code</button>`;
+  $(".gocopy", note).onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(ta.value); b.textContent = "Copied"; } catch { b.textContent = "Press Ctrl+C"; ta.focus(); ta.select(); } setTimeout(() => { b.textContent = "Copy code"; }, 1500); };
+  function allow() { const ok = canRun(ed.lang); note.hidden = ok; host.querySelectorAll(".run, .check").forEach(b => { b.hidden = !ok; }); res.innerHTML = status.textContent = ""; }
+  allow();
   ed.run = run;
   return ed;
 }

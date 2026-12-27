@@ -97,3 +97,6 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);colo
 main{padding:26px 16px 72px}.next{grid-template-columns:minmax(0,1fr)}.next>div{padding:20px}.next>div+div{border-left:0;border-top:1px solid var(--line)}.stat{grid-template-columns:1fr 1fr}
 .stages a{grid-template-columns:minmax(0,1fr) auto;gap:8px 16px}.stages .bar-p{grid-column:1/-1;grid-row:2}.stage{padding:0 14px}.stage summary{grid-template-columns:minmax(0,1fr) auto}.stage summary .bar-p{display:none}
 .list a{grid-template-columns:20px minmax(0,1fr) auto}.list .tag{grid-column:2;grid-row:2;justify-self:start}.week{grid-template-columns:minmax(0,1fr);gap:6px}.ship .grid{grid-template-columns:minmax(0,1fr)}button,.btn{min-height:44px}.seg button{min-height:38px}.ship{padding:16px}input:not([type=checkbox]),select{font-size:16px;min-height:44px}}
+/* online version */
+.golocal{margin:0;padding:10px 14px;border-top:1px solid var(--line)}.golocal button{margin-left:8px}
+#import{position:absolute;opacity:0;width:1px;height:1px}label.btn:has(+#import:focus-visible){outline:2px solid currentColor;outline-offset:2px}
