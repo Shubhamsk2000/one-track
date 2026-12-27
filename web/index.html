@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>One Track</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318794e'/%3E%3Cpath d='M9 22V10l14 12V10' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>try { const t = localStorage.theme; if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mobile"><a class="brand" href="#home">One Track</a><button id="menu" aria-expanded="false" aria-controls="sidebar">Menu</button></header>
+<div id="sidebar">
+  <a class="brand" href="#home">One Track</a>
+  <button id="find">Search <kbd>Ctrl K</kbd></button>
+  <nav aria-label="Main">
+    <a href="#home">Overview</a>
+    <a href="#curriculum">Curriculum</a>
+    <a href="#projects">Projects</a>
+    <a href="#plan">Study plan</a>
+    <a href="#review">Review <b class="due"></b></a>
+    <a href="#playground">Playground</a>
+    <a href="#library">Library</a>
+  </nav>
+  <button id="theme"></button>
+</div>
+<div id="content">
+  <div id="saveerr" role="alert" hidden>Your last change was not saved. Is the server still running?</div>
+  <main id="main" tabindex="-1"><p>Loading the course…</p></main>
+</div>
+<dialog id="search" aria-label="Search"><input id="query" type="search" placeholder="Search lessons and projects" aria-label="Search lessons and projects" autocomplete="off"><div id="hits"></div></dialog>
+<script src="core.js"></script><script src="app.js"></script></body></html>

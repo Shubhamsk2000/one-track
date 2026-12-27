@@ -1,0 +1,6 @@
+# Personal progress, notes and drafts
+data/
+__pycache__/
+*.pyc
+.venv/
+.env
