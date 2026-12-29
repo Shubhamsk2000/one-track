@@ -26,6 +26,17 @@ def _run(main, *, debug=None, loop_factory=None):
         asyncio._set_running_loop(outer)
 asyncio.run = _run
 
+import hashlib, hmac
+def _pbkdf2(name, password, salt, rounds, dklen=None):   # the browser's Python comes without this function
+    inner = hmac.new(password, None, name); size = inner.digest_size; out = b""
+    for block in range(1, -(-(dklen or size) // size) + 1):
+        h = inner.copy(); h.update(salt + block.to_bytes(4, "big")); u = h.digest(); total = int.from_bytes(u, "big")
+        for _ in range(rounds - 1):
+            h = inner.copy(); h.update(u); u = h.digest(); total ^= int.from_bytes(u, "big")
+        out += total.to_bytes(size, "big")
+    return out[:dklen or size]
+if not hasattr(hashlib, "pbkdf2_hmac"): hashlib.pbkdf2_hmac = _pbkdf2
+
 def _execute(files, start):
     """Run one program in its own folder and namespace, like a fresh 'python3 main.py'. Returns the exit code."""
     folder = tempfile.mkdtemp(); os.chdir(folder)

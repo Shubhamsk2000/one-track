@@ -7,25 +7,34 @@
 <script>try { const t = localStorage.theme; if (t) document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="stylesheet" href="style.css"></head>
 <body>
+<svg hidden><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol><symbol id="i-learn" viewBox="0 0 24 24"><path d="M6 8v8M6 8a2 2 0 100-4 2 2 0 000 4zM6 20a2 2 0 100-4 2 2 0 000 4zM12 6h8M12 18h8M12 12h5"/></symbol><symbol id="i-build" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></symbol><symbol id="i-review" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.5-5.8M20 3v5h-5"/></symbol><symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.500h16M8 3v4M16 3v4"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol><symbol id="i-library" viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 5l5 15"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L20 20"/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+</defs></svg>
 <a class="skip" href="#main">Skip to content</a>
-<header class="mobile"><a class="brand" href="#home">One Track</a><button id="menu" aria-expanded="false" aria-controls="sidebar">Menu</button></header>
+<div id="readbar" aria-hidden="true"></div>
+<header class="mobile"><a class="brand" href="#home"><i></i>One Track</a><button id="find2" aria-label="Search"><svg class="ic"><use href="#i-search"/></svg></button></header>
 <div id="sidebar">
-  <a class="brand" href="#home">One Track</a>
-  <button id="find">Search <kbd>Ctrl K</kbd></button>
+  <a class="brand" href="#home"><i></i>One Track</a>
+  <button id="find"><svg class="ic"><use href="#i-search"/></svg>Search <kbd>Ctrl K</kbd></button>
   <nav aria-label="Main">
-    <a href="#home">Overview</a>
-    <a href="#curriculum">Curriculum</a>
-    <a href="#projects">Projects</a>
-    <a href="#plan">Study plan</a>
-    <a href="#review">Review <b class="due"></b></a>
-    <a href="#playground">Playground</a>
-    <a href="#library">Library</a>
+    <a href="#home"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+    <a href="#curriculum"><svg class="ic"><use href="#i-learn"/></svg>Learn</a>
+    <a href="#projects"><svg class="ic"><use href="#i-build"/></svg>Projects</a>
+    <a href="#review"><svg class="ic"><use href="#i-review"/></svg>Review <b class="due"></b></a>
+    <a href="#plan"><svg class="ic"><use href="#i-plan"/></svg>Study plan</a>
+    <a href="#playground"><svg class="ic"><use href="#i-code"/></svg>Playground</a>
+    <a href="#library"><svg class="ic"><use href="#i-library"/></svg>Library</a>
   </nav>
+  <div id="here"></div>
   <button id="theme"></button>
 </div>
 <div id="content">
   <div id="saveerr" role="alert" hidden>Your last change was not saved. Is the server still running?</div>
   <main id="main" tabindex="-1"><p>Loading the course…</p></main>
 </div>
+<nav class="tabs" aria-label="Main, short">
+  <a href="#home"><svg class="ic"><use href="#i-home"/></svg>Home</a><a href="#curriculum"><svg class="ic"><use href="#i-learn"/></svg>Learn</a><a href="#projects"><svg class="ic"><use href="#i-build"/></svg>Projects</a><a href="#review"><svg class="ic"><use href="#i-review"/></svg>Review<b class="due"></b></a><button id="menu" aria-expanded="false" aria-controls="sidebar"><svg class="ic"><use href="#i-more"/></svg>More</button>
+</nav>
+<dialog id="player" aria-label="Video"><div class="row"><strong id="ptitle"></strong><button id="pclose">Close</button></div><div id="pframe"></div><p class="dim small">Only this video, with no feed around it. <a id="pout" target="_blank" rel="noreferrer">Open on YouTube</a> if it doesn't play here.</p></dialog>
 <dialog id="search" aria-label="Search"><input id="query" type="search" placeholder="Search lessons and projects" aria-label="Search lessons and projects" autocomplete="off"><div id="hits"></div></dialog>
-<script src="core.js"></script><script src="app.js"></script></body></html>
+<script src="figures.js"></script><script src="core.js"></script><script src="app.js"></script></body></html>

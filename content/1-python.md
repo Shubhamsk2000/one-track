@@ -1262,6 +1262,17 @@ Test below, above, exactly on each limit, and with a `low` that is not 0.
 @@ lesson | py-async | Concurrency and calling APIs | 50
 Programs that use the network spend nearly all their time **waiting**. Concurrency lets you do something else in the meantime.
 
+```diagram
+= One worker, three requests. While one waits for the network, the next one starts.
+l: worker | Event loop / one thread | 0,1
+a: cloud | Request A / waiting | 1.6,0
+b: cloud | Request B / waiting | 1.6,1
+c: cloud | Request C / answer is here | 1.6,2+
+l -> a: start
+l -> b: start
+c -> l: +continue here
+```
+
 ## HTTP in one minute
 
 Your program sends a **request**: a method (`GET` reads, `POST` creates), a URL, headers, and maybe a JSON body. The server answers with a **status code** and a body.

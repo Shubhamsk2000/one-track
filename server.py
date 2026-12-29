@@ -86,15 +86,17 @@ def load_project(path):
 def load_course():
     phases = []
     for path in sorted((ROOT / "content").glob("[0-9]*.md")):
-        phase, item, section = None, None, None
+        phase, item, section, part = None, None, None, ""
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.startswith("@@ "):
                 kind, *args = [p.strip() for p in line[3:].split("|")]
                 if kind == "phase":
                     phase = {"id": args[0], "title": args[1], "lang": args[2], "items": [], "intro": ""}
                     item, section = phase, "intro"
+                elif kind == "part":
+                    part = args[0]
                 elif kind == "lesson":
-                    item = {"kind": kind, "id": args[0], "title": args[1], "minutes": int(args[2]),
+                    item = {"kind": kind, "part": part, "id": args[0], "title": args[1], "minutes": int(args[2]),
                             "lang": args[3] if len(args) > 3 else phase["lang"], "body": ""}
                     phase["items"].append(item)
                     section = "body"
@@ -116,7 +118,9 @@ def load_course():
         project = load_project(path)
         items = next(p for p in phases if p["id"] == project["stage"])["items"]
         items.insert([i["id"] for i in items].index(project["after"]) + 1, project)
-    return {"phases": phases, "resources": (ROOT / "content" / "resources.md").read_text(encoding="utf-8")}
+    playlists = [dict(zip(("title", "from", "id", "count", "fit"), args[1:]), text=text.strip())
+                 for args, text in parse_blocks(ROOT / "content" / "playlists.md")]
+    return {"phases": phases, "playlists": playlists, "resources": (ROOT / "content" / "resources.md").read_text(encoding="utf-8")}
 
 
 def find_item(course, item_id):
@@ -283,7 +287,7 @@ class Handler(BaseHTTPRequestHandler):
                 state = read_state()
             return self.send(200, {"course": load_course(), "state": state})
         name = "index.html" if path == "/" else path[1:]
-        if name not in ("index.html", "core.js", "app.js", "style.css"):
+        if name not in ("index.html", "figures.js", "core.js", "app.js", "style.css"):
             return self.send(404, {"error": "not found"})
         data = (ROOT / "web" / name).read_bytes()
         if name == "index.html":
