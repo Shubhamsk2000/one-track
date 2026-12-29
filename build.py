@@ -10,7 +10,7 @@ import server
 DIST = server.ROOT / "dist"
 shutil.rmtree(DIST, ignore_errors=True)
 DIST.mkdir()
-for name in ("core.js", "app.js", "style.css", "online.js", "pyworker.js"):
+for name in ("figures.js", "core.js", "app.js", "style.css", "online.js", "pyworker.js"):
     shutil.copy(server.ROOT / "web" / name, DIST)
 page = (server.ROOT / "web" / "index.html").read_text(encoding="utf-8")
 for old, new in (('content="__TOKEN__"', 'content=""'),

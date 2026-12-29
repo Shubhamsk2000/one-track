@@ -61,7 +61,9 @@ function md(src) {
       for (i++; i < L.length && L[i] !== "```"; i++) buf.push(L[i]);
       i++;
       const code = buf.join("\n");
-      if (lang === "flow") out.push(buf.map(r => `<div class="flow">${r.split(" > ").map((x, n, all) => `<div><span>${inline(x)}</span>${n < all.length - 1 ? '<i aria-hidden="true"></i>' : ""}</div>`).join("")}</div>`).join(""));
+      if (lang === "diagram") out.push(diagram(code));
+      else if (lang === "figure") out.push(figure(run));
+      else if (lang === "flow") out.push(buf.map(r => `<div class="flow">${r.split(" > ").map((x, n, all) => `<div><span>${inline(x)}</span>${n < all.length - 1 ? '<i aria-hidden="true"></i>' : ""}</div>`).join("")}</div>`).join(""));
       else if (run) out.push(`<div class="mini" data-lang="${lang}" data-code="${esc(code)}"></div>`);
       else out.push(`<div class="code plain"><button class="copy" data-copy="${esc(code)}">Copy</button><div class="ed"><div><pre tabindex="0">${paint(code, lang)}</pre></div></div></div>`);
     } else if (/^#{2,3} /.test(l)) { const n = l.indexOf(" "); out.push(`<h${n}>${inline(l.slice(n + 1))}</h${n}>`); i++; }
@@ -144,7 +146,7 @@ function editor(host, { lang, code, label, onInput, actions = "" }) {
   ed.run = run;
   return ed;
 }
-function minis(el) { el.querySelectorAll(".mini").forEach(d => { const { lang, code } = d.dataset; editor(d, { lang, code, label: "Example code" }); }); }
+function minis(el) { mountLabs(el); el.querySelectorAll(".mini").forEach(d => { const { lang, code } = d.dataset; editor(d, { lang, code, label: "Example code" }); }); }
 
 // ---------- quiz ----------
 function question(host, q, onAnswer) {

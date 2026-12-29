@@ -16,15 +16,16 @@ function finish(it, done) {
   if (done) save("days", today(), (state.days[today()] || 0) + 1);
 }
 
-// Which projects belong to which path. "all" has no list: it includes everything.
+// What belongs to a path. Without "stages" it has every lesson, without "ids" every project.
 const PATHS = {
   short: { name: "Essentials", text: "Every lesson, and one project for each stage.", ids: ["py-project", "go-project", "sd-project", "ai-docs-project"] },
-  portfolio: { name: "Portfolio", text: "Every lesson, the projects that build on each other, and Scribe as the main piece for your resume.", ids: ["py-project", "pulse", "go-project", "miniredis", "jobqueue", "sd-project", "whisper-local", "whisper-api", "semsearch", "ai-docs-project", "mcp", "scribe"] },
-  all: { name: "Everything", text: "Every lesson and all projects, up to the final one." },
+  portfolio: { name: "Balanced", text: "Every lesson, and a mix of fun and serious projects that build on each other.", ids: ["wrapped", "py-project", "sshsnake", "go-project", "miniredis", "whiteboard", "searchengine", "sd-project", "semsearch", "gamemaster", "ai-docs-project", "scribe"] },
+  systems: { name: "System design", text: "Only the system design stage, with all of its projects. You should be able to read Python.", stages: ["systems"] },
+  all: { name: "Everything", text: "Every lesson and every project." },
 };
 const path = () => PATHS[state.settings.path] || PATHS.portfolio;
-const onPath = i => !isProject(i) || !path().ids || path().ids.includes(i.id);
-const nextLesson = () => items.find(i => !isProject(i) && !isDone(i));
+const onPath = i => { const p = path(); return (!p.stages || p.stages.includes(stageOf(i).id)) && (!isProject(i) || !p.ids || p.ids.includes(i.id)); };
+const nextLesson = () => { const open = items.filter(i => !isProject(i) && !isDone(i)); return open.find(onPath) || open[0]; };
 function nextProject() {
   const open = items.filter(i => isProject(i) && !isDone(i));
   return open.find(i => status(i) === "part") || open.find(onPath) || open[0];
@@ -33,54 +34,68 @@ const ready = p => items.slice(0, items.indexOf(p)).every(i => isProject(i) || i
 
 // ---------- small pieces ----------
 const meter = (n, of) => `<div class="bar-p" role="img" aria-label="${n} of ${of} done"><i style="width:${of ? n / of * 100 : 0}%"></i></div>`;
-const tag = i => isProject(i) ? `<span class="tag ${i.tier === "milestone" ? "big" : ""}">${i.tier === "milestone" ? "Milestone project" : "Mini project"}</span>` : "<span></span>";
+const tag = i => isProject(i) ? `<span class="tag ${i.tier === "milestone" ? "big" : ""}">${i.tier === "milestone" ? "Big project" : "Mini project"}</span>` : "<span></span>";
 const line = (i, note) => `<li><a href="#${i.id}"><span class="dot ${status(i)}" role="img" aria-label="${statusWord[status(i)]}"></span><span>${esc(i.title)}</span>${tag(i)}<small>${note || time(i.minutes)}</small></a></li>`;
 const seg = (name, options, now) => `<div class="seg" role="group" aria-label="${name}">${Object.entries(options).map(([k, v]) => `<button data-${name}="${k}" aria-pressed="${k === now}">${v}</button>`).join("")}</div>`;
 const lessonsOf = p => p.items.filter(i => !isProject(i));
 
-// ---------- overview ----------
+const icon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const SHORT = { python: "Python", go: "Go", systems: "System design", ai: "AI apps" };
+const badgeOf = s => `<span class="line-badge" data-line="${s.id}">${SHORT[s.id] || esc(s.title)}</span>`;
+
+// ---------- home ----------
 function home() {
-  const n = nextLesson(), p = nextProject(), lessons = items.filter(i => !isProject(i)), projects = items.filter(isProject);
-  const started = items.some(status);
-  let week = 0; for (let i = 0; i < 7; i++) week += state.days[today(-i)] || 0;
-  main.innerHTML = `<h1>${n ? (started ? "Continue learning" : "Learn to build AI applications") : "All lessons done"}</h1>
-    <p class="lead">${n ? (started ? "Pick up where you stopped, or go back to your project." : "Python, Go, system design and AI, in one order. Read a lesson, solve its exercise here, then build something real with it.") : "What's left is building. Keep the reviews going, so that it stays."}</p>
-    ${n ? `<section class="next"><div><span class="dim small">${started ? "Next lesson" : "First lesson"} · ${esc(stageOf(n).title)} · ${time(n.minutes)}</span><h2>${esc(n.title)}</h2>
-      <ul>${n.study.goals.map(g => `<li>${inline(g)}</li>`).join("")}</ul><a class="btn go" href="#${n.id}">${status(n) ? "Continue lesson" : "Start lesson"}</a></div>
-      <div><dl class="stat"><div><dt>Lessons</dt><dd>${lessons.filter(isDone).length} <small>of ${lessons.length}</small></dd></div><div><dt>Projects shipped</dt><dd>${projects.filter(isDone).length} <small>of ${projects.length}</small></dd></div>
-      <div><dt>Finished this week</dt><dd>${week}</dd></div><div><dt>To review today</dt><dd>${dueCards().length ? `<a href="#review">${dueCards().length}</a>` : 0}</dd></div></dl></div></section>` : ""}
-    ${p ? `<div class="headrow"><h2>${status(p) ? "Your current project" : "Next project"}</h2><a href="#projects">All projects</a></div>${projectCard(p)}
-      ${ready(p) || status(p) ? "" : `<p class="dim small" style="margin-top:10px">It uses what you learn up to “${esc(items.find(i => i.id === p.after).title)}”.</p>`}` : ""}
-    <div class="headrow"><h2>Stages</h2><a href="#plan">Study plan</a></div>
-    <div class="stages">${course.phases.map(s => { const l = lessonsOf(s), d = l.filter(isDone).length; return `<a href="#curriculum/${s.id}"><strong>${esc(s.title)}</strong>${meter(d, l.length)}<small>${d} of ${l.length} lessons, ${plural(s.items.length - l.length, "project")}</small></a>`; }).join("")}</div>`;
+  const n = nextLesson(), p = nextProject(), lessons = items.filter(i => !isProject(i)), projects = items.filter(isProject), started = items.some(status);
+  const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 6); return [d.toLocaleDateString(undefined, { weekday: "narrow" }), state.days[today(i - 6)] || 0]; });
+  let sign = `<section class="sign"><h1>Every lesson done</h1><p>Now build. And keep the reviews going, so that it stays.</p><a class="btn go" href="#projects">Choose a project</a></section>`;
+  if (n) {
+    const l = lessonsOf(stageOf(n)), at = l.indexOf(n), stop = (i, cls) => i ? `<li class="${cls}"><span>${esc(i.title)}</span></li>` : "";
+    sign = `<section class="sign" data-line="${stageOf(n).id}"><div class="row">${badgeOf(stageOf(n))}<span>${started ? "Next stop" : "Start here"}, lesson ${at + 1} of ${l.length}</span></div>
+      <h1>${esc(n.title)}</h1><p>${n.study.goals.map(g => inline(g)).join(". ")}.</p>
+      <div class="row"><a class="btn go" href="#${n.id}">${status(n) ? "Continue" : "Start"}, ${time(n.minutes)}</a>${dueCards().length ? `<a class="btn ghost" href="#review">Review ${plural(dueCards().length, "question")} first</a>` : ""}</div>
+      <ol class="stops" aria-label="Before and after">${stop(l[at - 1], "past")}${stop(n, "now")}${stop(l[at + 1], "later")}${stop(l[at + 2], "later")}</ol></section>`;
+  }
+  const others = projects.filter(i => !isDone(i) && i !== p && i.tier === "mini" && (!n || items.indexOf(i) > items.indexOf(n))).slice(0, 2);
+  main.innerHTML = `${sign}
+    <dl class="stat"><div><dt>This week</dt><dd class="days">${week.map(([d, c]) => `<i class="${c ? "on" : ""}" title="${c} finished">${d}</i>`).join("")}</dd></div><div><dt>Lessons</dt><dd>${lessons.filter(isDone).length}<small> of ${lessons.length}</small></dd></div><div><dt>Projects built</dt><dd>${projects.filter(isDone).length}<small> of ${projects.length}</small></dd></div><div><dt>To review today</dt><dd>${dueCards().length}</dd></div></dl>
+    <div class="headrow"><h2>Your map</h2><a href="#plan">Study plan</a></div>
+    <div class="map">${course.phases.map(s => { const l = lessonsOf(s), d = l.filter(isDone).length; return `<a href="#curriculum/${s.id}" data-line="${s.id}">${badgeOf(s)}<span class="track" aria-hidden="true">${l.map(i => `<i class="${status(i)}${i === n ? " now" : ""}"></i>`).join("")}</span><small>${d} of ${l.length}</small></a>`; }).join("")}</div>
+    ${p ? `<div class="headrow"><h2>${status(p) ? "You're building" : "Build something"}</h2><a href="#projects">All ${projects.length} projects</a></div><div class="cards">${[p, ...others].map(projectCard).join("")}</div>` : ""}`;
 }
 
-// ---------- curriculum ----------
+// ---------- learn ----------
 function curriculum(stage) {
-  const n = nextLesson(), open = stage || (n ? stageOf(n).id : "");
-  main.innerHTML = `<h1>Curriculum</h1><p class="lead">Four stages that build on each other. Projects stand where you have learned enough to build them.</p>
-    ${course.phases.map(s => { const l = lessonsOf(s), d = l.filter(isDone).length; return `<details class="stage" id="s-${s.id}" ${s.id === open ? "open" : ""}><summary><h2>${esc(s.title)}</h2>${meter(d, l.length)}<span class="dim small">${d} of ${l.length} lessons</span></summary>
-      <div><div class="md">${md(s.intro)}</div><ul class="list">${s.items.map(i => line(i)).join("")}</ul></div></details>`; }).join("")}`;
-  if (stage) $("#s-" + stage)?.scrollIntoView();
+  const n = nextLesson(), s = course.phases.find(p => p.id === stage) || (n ? stageOf(n) : course.phases[0]), l = lessonsOf(s); let part = "";
+  main.innerHTML = `<h1>Learn</h1><p class="lead">Four lines, in this order. Each circle is a lesson, and each square is a project that uses what came before it.</p>
+    <div class="lines" role="group" aria-label="Stage">${course.phases.map(p => `<a href="#curriculum/${p.id}" data-line="${p.id}" ${p === s ? 'aria-current="true"' : ""}><strong>${SHORT[p.id]}</strong><small>${lessonsOf(p).filter(isDone).length} of ${lessonsOf(p).length} lessons</small></a>`).join("")}</div>
+    <section class="route" data-line="${s.id}"><h2>${esc(s.title)}</h2><div class="md">${md(s.intro)}</div>
+    <p class="dim small">${plural(l.length, "lesson")}, about ${Math.round(l.reduce((a, i) => a + i.minutes, 0) / 60)} hours, and ${plural(s.items.length - l.length, "project")}</p>
+    <ol>${s.items.map(i => { const head = !isProject(i) && i.part && i.part !== part ? `<li class="part"><h3>${esc(part = i.part)}</h3></li>` : ""; return `${head}<li class="${isProject(i) ? "proj " : ""}${status(i)}${i === n ? " now" : ""}"><a href="#${i.id}"><span class="stop" role="img" aria-label="${statusWord[status(i)]}"></span><span><strong>${esc(i.title)}</strong><small>${isProject(i) ? inline(i.summary) : inline(i.study.goals[0])}</small></span>${i === n ? '<span class="tag big">Next stop</span>' : isProject(i) ? tag(i) : ""}<time>${time(i.minutes)}</time></a></li>`; }).join("")}</ol></section>`;
 }
 
 // ---------- projects ----------
+const LOOK = { dupes: "file", "py-project": "money", pulse: "search", linkcheck: "queue", "go-project": "key", miniredis: "cache", jobqueue: "worker", "sd-project": "shield", "whisper-local": "phone", "whisper-api": "cloud", extract: "money", semsearch: "search", "ai-docs-project": "file", mcp: "worker", injection: "lock", localllm: "clock", scribe: "phone", gateway: "balancer", capstone: "ai",
+  asciicam: "client", chip8: "server", wrapped: "clock", sshsnake: "user", tunnel: "cloud", torrent: "balancer", minilog: "queue", whiteboard: "client", cityride: "car", searchengine: "search", chaos: "no", photosearch: "file", gamemaster: "ai", arena: "user", voicepal: "phone", reviewer: "ok" };
 function projectCard(p) {
   const all = tasks(p).length, d = checked(p);
-  return `<a class="card" href="#${p.id}"><div class="row">${tag(p)}${isDone(p) ? '<span class="tag big">Shipped</span>' : ""}</div><h3>${esc(p.title)}</h3><p>${inline(p.summary)}</p>
-    ${d && !isDone(p) ? meter(d, all) : ""}<div class="meta"><span>${time(p.minutes)}</span><span>${plural(p.milestones.length, "milestone")}</span><span>${esc(p.stack.slice(0, 3).join(", "))}</span></div></a>`;
+  return `<a class="card" href="#${p.id}" data-line="${stageOf(p).id}"><span class="look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[LOOK[p.id] || "worker"]}"/></svg>${isDone(p) ? '<b class="tag big">Built</b>' : p.tier === "milestone" ? '<b class="tag">Big project</b>' : ""}</span><h3>${esc(p.title)}</h3><p>${inline(p.summary)}</p>
+    ${d && !isDone(p) ? meter(d, all) : ""}<div class="meta"><span>${time(p.minutes)}</span><span>${esc(p.stack.slice(0, 3).join(", "))}</span></div></a>`;
 }
-let filter = "every";
+let filter = "every", size = "any";
+const SIZES = { any: ["Any size", () => true], evening: ["Up to 4 h", m => m <= 240], weekend: ["5 to 10 h", m => m > 240 && m <= 600], big: ["Longer", m => m > 600] };
 function projects() {
-  const all = items.filter(isProject), names = { every: "All", ...Object.fromEntries(course.phases.map(p => [p.id, p.title.replace("Building AI applications", "AI")])) };
-  const shown = all.filter(p => filter === "every" || p.stage === filter), done = shown.filter(isDone);
+  const all = items.filter(isProject), shown = all.filter(p => (filter === "every" || p.stage === filter) && SIZES[size][1](p.minutes));
   const group = (title, text, list) => list.length ? `<h2>${title}</h2><p class="dim">${text}</p><div class="cards">${list.map(projectCard).join("")}</div>` : "";
-  main.innerHTML = `<h1>Projects</h1><p class="lead">Mini projects take an evening or a weekend and practise one idea. Milestone projects are complete products for your resume. Each comes with steps, tests of your own work, and drafts for your resume, LinkedIn and Reddit.</p>
-    <div style="margin-top:20px">${seg("filter", names, filter)}</div>
-    ${group("Shipped", "Finished, with a write-up you can share.", done)}
-    ${group("Milestone projects", "One of these, done well, says more than ten small ones.", shown.filter(p => p.tier === "milestone" && !isDone(p)))}
-    ${group("Mini projects", "Several of them become parts of a milestone project later.", shown.filter(p => p.tier === "mini" && !isDone(p)))}`;
+  const open = shown.filter(p => !isDone(p) && !status(p));
+  main.innerHTML = `<h1>Projects</h1><p class="lead">You learn it when you build it. Each project has a brief, small steps and a way to tell when a step is done.</p>
+    <div class="row" style="margin-top:20px">${seg("filter", { every: "All", ...SHORT }, filter)}${seg("size", Object.fromEntries(Object.entries(SIZES).map(([k, v]) => [k, v[0]])), size)}</div>
+    ${group("You're building", "Pick up where you stopped.", shown.filter(p => status(p) === "part"))}
+    ${group("Mini projects", "One idea each, from an evening to a few weekends. Choose what makes you curious.", open.filter(p => p.tier === "mini"))}
+    ${group("Big projects", "Complete products that bring a whole stage together.", open.filter(p => p.tier === "milestone"))}
+    ${group("Built", "Finished. Well done.", shown.filter(isDone))}
+    ${shown.length ? "" : '<p class="empty">No project fits both filters. Choose another size or stage.</p>'}`;
   main.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { filter = b.dataset.filter; projects(); $(`[data-filter=${filter}]`).focus(); });
+  main.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { size = b.dataset.size; projects(); $(`[data-size=${size}]`).focus(); });
 }
 const README = p => `# ${p.title}
 
@@ -120,11 +135,11 @@ How I measured it: [data, hardware, command]
 `;
 const BLANKS = { repo: "[link to your repository]", demo: "[link to a demo]", result: "[one sentence with a number you measured]" };
 function publish(p) {
-  let kind = "resume";
+  const kinds = Object.fromEntries(Object.entries({ readme: "README", resume: "Resume", linkedin: "LinkedIn", reddit: "Reddit" }).filter(([k]) => k === "readme" || p[k])); let kind = "readme";
   const box = $("#ship"), info = () => state.ship[p.id] || {};
   box.innerHTML = `<div class="grid"><label class="field">Repository<input id="f-repo" type="url" placeholder="https://github.com/you/${esc(p.id)}"></label><label class="field">Demo or video<input id="f-demo" type="url" placeholder="https://"></label>
     <label class="field wide">Your most important result<input id="f-result" placeholder="A sentence with a number that you measured"></label></div>
-    ${seg("kind", { resume: "Resume", readme: "README", linkedin: "LinkedIn", reddit: "Reddit" }, kind)}<div id="draft"></div>`;
+    ${Object.keys(kinds).length > 1 ? seg("kind", kinds, kind) : ""}<div id="draft"></div>`;
   const show = () => {
     const i = info(); let text = kind === "readme" ? README(p) : p[kind], note;
     const fill = t => t.replace(/\{(repo|demo|result)\}/g, (_, k) => i[k] || BLANKS[k]);
@@ -154,38 +169,57 @@ function project(p) {
     return `<section class="ms" id="m${n}" data-from="${from}" data-n="${m.tasks.length}"><header><h3>${inline(m.title)}</h3><span class="dim small nums count"></span></header>${m.intro.trim() ? `<div class="md in">${md(m.intro)}</div>` : ""}
       <ul class="steps">${m.tasks.map((t, i) => `<li><label><input type="checkbox" id="t${from + i}" ${state.steps[p.id + ":" + (from + i)] ? "checked" : ""}><span>${inline(t)}</span></label></li>`).join("")}</ul><p class="donewhen"><strong>Done when</strong> ${inline(m.done)}</p></section>`;
   }).join("");
-  main.innerHTML = `<div class="page"><article><p class="crumb"><a href="#projects">Projects</a> / ${esc(stage.title)}</p><h1>${esc(p.title)}</h1><p class="lead">${inline(p.summary)}</p>
+  main.innerHTML = `<div class="page" data-line="${stage.id}"><article><p class="crumb">${badgeOf(stage)}<a href="#projects">Projects</a></p><h1>${esc(p.title)}</h1><p class="lead">${inline(p.summary)}</p>
     <div class="tags">${tag(p)}${p.stack.map(s => `<span class="tag">${esc(s)}</span>`).join("")}</div>
     <ul class="goals"><li><strong>Time</strong> about ${time(p.minutes)}</li><li><strong>You practise</strong> ${esc(p.skills)}</li><li><strong>Best after</strong> <a href="#${after.id}">${esc(after.title)}</a></li></ul>
     <h2 id="brief">The brief</h2><div class="md">${md(p.body)}</div>
     <h2 id="build">Build it</h2>${steps}
     <h2 id="judge">Judge your work</h2><div class="md">${md(p.judge)}</div>
     <h2 id="more">Go further</h2><div class="md">${md(p.stretch)}</div>
-    <h2 id="publish">Publish it</h2><p class="dim">Fill in the fields once, and all four drafts use them.</p><div class="ship" id="ship"></div>
+    <h2 id="publish">Write it up</h2><p class="dim">Explaining what you built is the last step of learning it. Fill in the fields, and the draft uses them.</p><div class="ship" id="ship"></div>
     ${notes()}<div class="finish row"><button id="done"></button><a class="btn" href="#projects">All projects</a></div></article>
-    <aside class="toc"><b>On this page</b><a data-to="brief" href="#${p.id}">The brief</a>${p.milestones.map((m, n) => `<a data-to="m${n}" href="#${p.id}">${inline(m.title)}</a>`).join("")}<a data-to="judge" href="#${p.id}">Judge your work</a><a data-to="more" href="#${p.id}">Go further</a><a data-to="publish" href="#${p.id}">Publish it</a></aside></div>`;
+    <aside class="toc"><b>On this page</b><a data-to="brief" href="#${p.id}">The brief</a>${p.milestones.map((m, n) => `<a data-to="m${n}" href="#${p.id}">${inline(m.title)}</a>`).join("")}<a data-to="judge" href="#${p.id}">Judge your work</a><a data-to="more" href="#${p.id}">Go further</a><a data-to="publish" href="#${p.id}">Write it up</a></aside></div>`;
   const count = () => main.querySelectorAll(".ms").forEach(m => { m.querySelector(".count").textContent = `${m.querySelectorAll("input:checked").length} of ${m.dataset.n}`; });
   main.querySelectorAll(".steps input").forEach((b, i) => b.onchange = () => { save("steps", p.id + ":" + i, b.checked || null); count(); });
-  const done = () => { $("#done").textContent = isDone(p) ? "Shipped. Undo" : "Mark as shipped"; $("#done").className = isDone(p) ? "" : "go"; };
+  const done = () => { $("#done").textContent = isDone(p) ? "Built. Undo" : "Mark as built"; $("#done").className = isDone(p) ? "" : "go"; };
   $("#done").onclick = () => { finish(p, !isDone(p)); done(); };
-  count(); done(); toc(); noteBox(p); publish(p);
+  count(); done(); minis(main); toc(); noteBox(p); publish(p);
 }
 
 // ---------- lesson ----------
 const notes = () => `<h2 id="notes">My notes</h2><label for="note" class="dim">Explain the idea in your own words. If you can't, reread that part.</label><textarea id="note" class="note"></textarea>`;
 function noteBox(it) { const put = debounce(v => save("notes", it.id, v || null)), n = $("#note"); n.value = state.notes[it.id] || ""; n.oninput = () => put(n.value); }
 function toc() { main.querySelectorAll("[data-to]").forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById(a.dataset.to); t.scrollIntoView(); t.tabIndex = -1; t.focus({ preventScroll: true }); }); }
+addEventListener("scroll", () => {
+  const links = main.querySelectorAll(".toc a"), room = document.documentElement.scrollHeight - innerHeight;
+  $("#readbar").style.transform = `scaleX(${links.length && room > 0 ? Math.min(1, scrollY / room) : 0})`;
+  let now = null; links.forEach(a => { if (document.getElementById(a.dataset.to)?.getBoundingClientRect().top < 140) now = a; });
+  links.forEach(a => a.classList.toggle("on", a === now));
+}, { passive: true });
 let pending = [];
 const flush = () => { pending.forEach(f => f.flush?.()); };
 function debounce(fn) { let t; const f = v => { clearTimeout(t); f.flush = () => { clearTimeout(t); fn(v); f.flush = null; }; t = setTimeout(() => f.flush?.(), 500); }; f.flush = null; pending.push(f); return f; }
 
 const KIND = { book: "Book", lecture: "Lecture", video: "Video", docs: "Article", paper: "Paper" };
-const sources = (list, id) => `<ul class="src">${list.map((s, i) => `<li><input type="checkbox" id="r${i}" data-read="${id}:${i}" ${state.steps[`read:${id}:${i}`] ? "checked" : ""} aria-label="I've read or watched this"><div><a href="${esc(s.url)}" target="_blank" rel="noreferrer">${esc(s.from)}</a> <span class="tag">${KIND[s.kind]}</span><p><strong>${inline(s.part)}</strong></p><p>${inline(s.why)}</p></div></li>`).join("")}</ul>`;
+const sources = (list, id) => `<ul class="src">${list.map((s, i) => `<li><input type="checkbox" id="r${i}" data-read="${id}:${i}" ${state.steps[`read:${id}:${i}`] ? "checked" : ""} aria-label="I've read or watched this"><div><a href="${esc(s.url)}" target="_blank" rel="noreferrer">${esc(s.from)}</a> <span class="tag">${KIND[s.kind]}</span><p><strong>${inline(s.part)}</strong></p><p>${inline(s.why)}</p>${embed(s.url) ? `<button class="watch" data-watch="${esc(s.url)}" data-title="${esc(s.part)}">${icon("play")}Watch here</button>` : ""}</div></li>`).join("")}</ul>`;
+function embed(url) {                           // the address of the player alone, or nothing if it isn't a video
+  const u = new URL(url), v = u.hostname === "www.youtube.com" && u.searchParams.get("v"), list = u.pathname === "/playlist" && u.searchParams.get("list");
+  return v ? `https://www.youtube-nocookie.com/embed/${v}?rel=0&autoplay=1` : list ? `https://www.youtube-nocookie.com/embed/videoseries?list=${list}&rel=0` : "";
+}
+const player = $("#player");
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-watch]"); if (!b) return;
+  $("#ptitle").textContent = b.dataset.title; $("#pout").href = b.dataset.watch;
+  $("#pframe").innerHTML = `<iframe src="${esc(embed(b.dataset.watch))}" title="${esc(b.dataset.title)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  player.showModal();
+});
+player.onclose = () => { $("#pframe").innerHTML = ""; };
+player.onclick = e => { if (e.target === player || e.target.id === "pclose") player.close(); };
 function bindSources() { main.querySelectorAll("[data-read]").forEach(b => b.onchange = () => save("steps", "read:" + b.dataset.read, b.checked || null)); }
 
 function lesson(it) {
   const p = stageOf(it), at = items.indexOf(it), after = items[at + 1], st = it.study;
-  main.innerHTML = `<div class="page"><article><p class="crumb"><a href="#curriculum/${p.id}">${esc(p.title)}</a> / Lesson ${lessonsOf(p).indexOf(it) + 1} of ${lessonsOf(p).length} · ${time(it.minutes)}</p><h1>${esc(it.title)}</h1>
+  main.innerHTML = `<div class="page" data-line="${p.id}"><article><p class="crumb">${badgeOf(p)}<a href="#curriculum/${p.id}">Lesson ${lessonsOf(p).indexOf(it) + 1} of ${lessonsOf(p).length}</a><span>${time(it.minutes)}</span></p><h1>${esc(it.title)}</h1>
     <ul class="goals"><li><strong>After this you can</strong></li>${st.goals.map(g => `<li>${inline(g)}</li>`).join("")}</ul>
     <div class="md" id="lesson">${md(it.body)}</div>
     <h2 id="deep">The deeper idea</h2><div class="md">${md(st.deep)}</div>
@@ -246,8 +280,10 @@ function plan() {
     <div class="controls"><div class="field"><div class="small dim" style="margin-bottom:5px">Path</div>${seg("path", Object.fromEntries(Object.entries(PATHS).map(([k, v]) => [k, v.name])), key)}</div>
     <label class="field">Hours each week<input id="hours" type="number" min="1" max="60" value="${hours}"></label><label class="row" style="padding-bottom:7px"><input id="reading" type="checkbox" style="margin:0" ${reading ? "checked" : ""}>Include reading, ${READING} min for each lesson</label></div>
     <p class="dim">${path().text} The plan starts today and adapts when you finish something.</p>
-    ${show.map((w, n) => { const r = reading && w.find(x => !isProject(x.i)); return `<section class="week"><div><h3>Week ${n + 1}</h3><span class="dim small">${day(n * 7)} to ${day(n * 7 + 6)}</span></div><div><ul class="list">${w.map(x => line(x.i, x.whole ? time(x.part) : `${x.part < 60 ? x.part + " min" : Math.round(x.part / 60) + " h"} of ${time(x.i.minutes)}`)).join("")}</ul>
-      ${r ? `<p class="small dim" style="margin:8px">Start your reading with ${esc(r.i.study.sources[0].from)}: ${esc(r.i.study.sources[0].part)}</p>` : ""}</div></section>`; }).join("")}
+    ${show.map((w, n) => {
+      const learn = w.filter(x => !isProject(x.i)), build = w.filter(x => isProject(x.i)), src = learn.flatMap(x => x.i.study.sources.map((s, k) => ({ s, x, k }))), pick = [src.find(x => embed(x.s.url)), src.find(x => !embed(x.s.url))].filter(Boolean);
+      const box = (title, list) => list ? `<div><h4>${title}</h4>${list}</div>` : "", rows = l => l.length ? `<ul class="list">${l.map(x => line(x.i, x.whole ? time(x.part) : `${x.part < 60 ? x.part + " min" : Math.round(x.part / 60) + " h"} of ${time(x.i.minutes)}`)).join("")}</ul>` : "";
+      return `<section class="week" data-line="${stageOf(w[0].i).id}"><div><h3>Week ${n + 1}</h3><span class="dim small">${day(n * 7)} to ${day(n * 7 + 6)}</span>${badgeOf(stageOf(w[0].i))}</div><div>${box("Learn", rows(learn))}${box("Build", rows(build))}${reading ? box("Watch or read", pick.length ? `<ul class="picks">${pick.map(({ s }) => `<li>${embed(s.url) ? `<button class="watch" data-watch="${esc(s.url)}" data-title="${esc(s.part)}">${icon("play")}Watch</button>` : `<a class="btn watch" href="${esc(s.url)}" target="_blank" rel="noreferrer">Read</a>`}<span><strong>${esc(s.from)}:</strong> ${inline(s.part)}</span></li>`).join("")}</ul>` : "") : ""}</div></section>`; }).join("")}
     ${weeks.length > 8 ? `<button id="more">${allWeeks ? "Show the first 8 weeks" : `Show all ${weeks.length} weeks`}</button>` : ""}
     <h2>How to use an hour</h2><div class="two md"><div><h3>10 minutes: review</h3><p>Answer the questions that are due, from memory. Recalling something is what fixes it, not reading it again.</p><h3>35 minutes: one thing</h3><p>One lesson or one milestone step. Type the code, change it, and predict what happens before you press Run.</p></div>
       <div><h3>10 minutes: explain</h3><p>Write the idea into your notes, as if for a friend. Where you get stuck is what you haven't understood yet.</p><h3>5 minutes: next step</h3><p>Write down the very next thing to do. It makes starting tomorrow much easier.</p></div></div>
@@ -287,7 +323,9 @@ function playground() {
   });
 }
 function library() {
-  main.innerHTML = `<h1>Library</h1><p class="lead">The books, lectures and papers behind this course, and where each one helps.</p><div class="md">${md(course.resources)}</div>
+  main.innerHTML = `<h1>Library</h1><p class="lead">The videos, books and papers behind this course, and where each one helps. Videos play right here, with no feed beside them.</p>
+    <h2>System design playlists</h2><div class="cards">${course.playlists.map(p => { const url = "https://www.youtube.com/playlist?list=" + p.id; return `<article class="card flat" data-line="systems"><span class="tag big">${esc(p.fit)}</span><h3>${esc(p.title)}</h3><small class="dim">${esc(p.from)}, ${esc(p.count)}</small><p>${inline(p.text)}</p><div><button class="watch" data-watch="${url}" data-title="${esc(p.title)}">${icon("play")}Watch here</button></div></article>`; }).join("")}</div>
+    <h2>Books and sites</h2><div class="md">${md(course.resources)}</div>
     <h2>Reading for each lesson</h2>${course.phases.map(p => `<details class="stage"><summary><h2>${esc(p.title)}</h2><span></span><span class="dim small">${plural(lessonsOf(p).reduce((n, i) => n + i.study.sources.length, 0), "source")}</span></summary><div>${lessonsOf(p).map(i => `<h3><a href="#${i.id}">${esc(i.title)}</a></h3>${sources(i.study.sources, i.id)}`).join("")}</div></details>`).join("")}`;
   main.querySelectorAll(".src input").forEach(b => { b.id = "r-" + b.dataset.read; }); bindSources();
 }
@@ -309,7 +347,7 @@ query.onkeydown = e => {
   if (e.key === "Enter") { e.preventDefault(); all[pick].click(); }
 };
 dialog.onclick = e => { if (e.target === dialog || e.target.closest("a")) dialog.close(); };
-$("#find").onclick = openSearch;
+$("#find").onclick = $("#find2").onclick = openSearch;
 addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); } });
 
 // ---------- frame ----------
@@ -322,13 +360,16 @@ const menu = open => { $("#sidebar").classList.toggle("open", open); $("#menu").
 $("#menu").onclick = () => menu(!$("#sidebar").classList.contains("open"));
 $(".skip").onclick = e => { e.preventDefault(); main.focus(); };
 
-const PAGES = { home: ["Overview", home], curriculum: ["Curriculum", curriculum], projects: ["Projects", projects], plan: ["Study plan", plan], review: ["Review", review], playground: ["Playground", playground], library: ["Library", library] };
+const PAGES = { home: ["Home", home], curriculum: ["Learn", curriculum], projects: ["Projects", projects], plan: ["Study plan", plan], review: ["Review", review], playground: ["Playground", playground], library: ["Library", library] };
 function route() {
   flush(); pending = []; menu(false);
   const [h, arg] = decodeURIComponent(location.hash.slice(1)).split("/"), it = items.find(i => i.id === h), name = it ? (isProject(it) ? "projects" : "curriculum") : PAGES[h] ? h : "home";
   scrollTo(0, 0);
   if (it) (isProject(it) ? project : lesson)(it); else PAGES[name][1](course.phases.some(p => p.id === arg) ? arg : undefined);
   document.title = (it ? it.title : PAGES[name][0]) + " · One Track";
+  const st = it && stageOf(it);                  // in a lesson, the sidebar shows the neighbours on the line
+  $("#here").innerHTML = st ? `<b>${esc(it.part || SHORT[st.id])}</b><ol data-line="${st.id}">${st.items.filter(i => isProject(it) ? Math.abs(st.items.indexOf(i) - st.items.indexOf(it)) < 4 : !isProject(i) && i.part === it.part).map(i => `<li class="${status(i)}${i === it ? " now" : ""}"><a href="#${i.id}" ${i === it ? 'aria-current="true"' : ""}>${esc(i.title)}</a></li>`).join("")}</ol>` : "";
+  $("#readbar").style.transform = "scaleX(0)"; $("#readbar").dataset.line = st?.id || "";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   badge(); main.focus({ preventScroll: true });
 }

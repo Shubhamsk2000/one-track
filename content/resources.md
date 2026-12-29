@@ -6,10 +6,22 @@ You don't need to read all of this. Choose **one book per stage**, and use the l
 |---|---|---|
 | Python | [Think Python, 3rd edition](https://allendowney.github.io/ThinkPython/), free online | [Harvard CS50P](https://cs50.harvard.edu/python/), free |
 | Go | [The Go Programming Language](https://www.gopl.io/), paid | [Go Concurrency Patterns](https://www.youtube.com/watch?v=f6kdp27TYZs), free |
-| System design | [Designing Data-Intensive Applications](https://dataintensive.net/), paid | [Kleppmann's Cambridge lectures](https://www.youtube.com/playlist?list=PLeKd45zvjcDFUEv_ohr_HdUFe97RItdiB), free |
+| System design | [Designing Data-Intensive Applications](https://dataintensive.net/), paid | The playlists above, free |
 | AI | [AI Engineering](https://github.com/chiphuyen/aie-book) by Chip Huyen, paid | [Karpathy: Deep Dive into LLMs](https://www.youtube.com/watch?v=7xTGNNLPyMI), free |
 
 The first edition of *Designing Data-Intensive Applications* is from 2017 and the second from 2026. The chapter numbers differ, so the lessons give chapter titles. Either edition works. For paid books, ask your library first: many offer them online.
+
+## System design: free books and sites
+
+- [System Design Primer](https://github.com/donnemartin/system-design-primer): the best-known free collection, with drawings and exercises
+- [System Design by Karan Pratap Singh](https://github.com/karanpratapsingh/system-design): a free online book, from IP addresses to complete designs
+- [Distributed Systems for Fun and Profit](https://book.mixu.net/distsys/single-page.html): a short free book. Read it after the lesson on replication
+- [System Design in a Hurry](https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction): compact, good for repeating
+- [Sam Rose's interactive articles](https://samwho.dev/load-balancing/): load balancing, hashing, queues and Bloom filters that you can play with
+- [Patterns at microservices.io](https://microservices.io/patterns/data/saga.html): sagas, outbox and the rest, one page each
+- [Jepsen: consistency models](https://jepsen.io/consistency): a map of what databases really promise
+
+Two paid books beside Kleppmann's: [Understanding Distributed Systems](https://understandingdistributed.systems/) by Roberto Vitillo, the gentler way in, and [System Design Interview](https://bytebytego.com/) by Alex Xu, with many drawn examples.
 
 ## How to read a technical book
 

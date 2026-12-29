@@ -32,13 +32,13 @@ for i in items:
             if not q["a"]:
                 bad.append(f"{i['id']}: no answer for: {q['q']}")
     else:
-        for part in ("summary", "stack", "skills", "body", "milestones", "stretch", "judge", "resume", "linkedin", "reddit"):
+        for part in ("summary", "stack", "skills", "body", "milestones", "stretch", "judge"):
             if not i.get(part):
                 bad.append(f"{i['id']}: no {part}")
         for m in i["milestones"]:
             if not m["tasks"] or not m["done"]:
                 bad.append(f"{i['id']}: milestone needs tasks and 'Done when': {m['title']}")
-        if i["tier"] not in ("mini", "milestone") or not i["reddit"].startswith("r/"):
+        if i["tier"] not in ("mini", "milestone") or not i.get("reddit", "r/").startswith("r/"):
             bad.append(f"{i['id']}: wrong tier, or the Reddit draft doesn't start with a community")
 
 def snippets(i):
